@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import User from "../models/User.js";
 import Job from "../models/Job.js";
+import Application from "../models/Application.js";
 import {
   uploadResumePdf,
   deleteFromCloudinary,
@@ -73,6 +74,12 @@ export const updateMyProfile = async (req, res, next) => {
     if (skills !== undefined) user.skills = parseSkills(skills);
     if (githubUrl !== undefined) user.githubUrl = String(githubUrl).trim();
     if (linkedinUrl !== undefined) user.linkedinUrl = String(linkedinUrl).trim();
+
+    if (req.body.emailNotifications !== undefined) {
+      const value = req.body.emailNotifications;
+      user.emailNotifications =
+        value === true || value === "true";
+    }
 
     if (req.file) {
       const oldPublicId = user.defaultResumePublicId;
@@ -168,6 +175,49 @@ export const toggleSavedJob = async (req, res, next) => {
       message: alreadySaved
         ? "Job removed from saved list"
         : "Job saved successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// DELETE /api/users/me
+export const deleteMyAccount = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    if (user.defaultResumePublicId && !user.defaultResumePublicId.startsWith("demo/")) {
+      try {
+        await deleteFromCloudinary(user.defaultResumePublicId, "raw");
+      } catch (cleanupErr) {
+        console.warn("[Cloudinary Cleanup Warning]", cleanupErr.message);
+      }
+    }
+
+    const applications = await Application.find({ applicantId: user._id }).select("resumePublicId");
+    const applicationResumeIds = applications
+      .map((application) => application.resumePublicId)
+      .filter((publicId) => publicId && !publicId.startsWith("demo/"));
+
+    for (const publicId of applicationResumeIds) {
+      try {
+        await deleteFromCloudinary(publicId, "raw");
+      } catch (cleanupErr) {
+        console.warn("[Cloudinary Cleanup Warning]", cleanupErr.message);
+      }
+    }
+
+    await Application.deleteMany({ applicantId: user._id });
+    await User.deleteOne({ _id: user._id });
+
+    res.clearCookie("token");
+    res.json({
+      success: true,
+      data: null,
+      message: "Account and applications deleted successfully",
     });
   } catch (error) {
     next(error);

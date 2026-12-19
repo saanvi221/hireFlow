@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -16,6 +17,7 @@ import {
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { getRoleHomePath } from "../utils/uiHelpers";
+import LegalModal from "../components/LegalModal";
 
 const ROLES = [
   {
@@ -43,14 +45,30 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Terms and Privacy Policy states
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState(null);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!name.trim() || !email.trim() || password.length < 6) {
-      toast.error("Enter your name, email, and a password of at least 6 characters");
+      toast.error(
+        "Enter your name, email, and a password of at least 6 characters"
+      );
+      return;
+    }
+
+    // Require Terms & Conditions acceptance
+    if (!acceptedTerms) {
+      toast.error(
+        "Please accept the Terms & Conditions and Privacy Policy to continue"
+      );
       return;
     }
 
     setSubmitting(true);
+
     try {
       const payload = {
         name: name.trim(),
@@ -60,6 +78,7 @@ export default function Register() {
       };
 
       let newUser = null;
+
       if (typeof auth?.register === "function") {
         const result =
           auth.register.length >= 2
@@ -70,13 +89,18 @@ export default function Register() {
                 payload.role
               )
             : await auth.register(payload);
+
         newUser = result?.user || result?.data?.user || result;
       } else {
         const res = await api.post("/auth/register", payload);
+
         newUser = res.data?.data?.user || res.data?.user;
-        if (typeof auth?.setUser === "function") auth.setUser(newUser);
-        else if (typeof auth?.refreshUser === "function")
+
+        if (typeof auth?.setUser === "function") {
+          auth.setUser(newUser);
+        } else if (typeof auth?.refreshUser === "function") {
           await auth.refreshUser();
+        }
       }
 
       if (!newUser?.role) {
@@ -85,10 +109,15 @@ export default function Register() {
       }
 
       toast.success("Account created successfully!");
-      navigate(getRoleHomePath(newUser?.role || role), { replace: true });
+
+      navigate(getRoleHomePath(newUser?.role || role), {
+        replace: true,
+      });
     } catch (err) {
       toast.error(
-        err.response?.data?.message || err.message || "Registration failed"
+        err.response?.data?.message ||
+          err.message ||
+          "Registration failed"
       );
     } finally {
       setSubmitting(false);
@@ -98,6 +127,7 @@ export default function Register() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       <div className="grid overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5 lg:grid-cols-12">
+
         {/* Left Branded Panel */}
         <div className="relative hidden flex-col justify-between overflow-hidden bg-slate-950 p-10 text-white lg:col-span-5 lg:flex">
           <div className="bg-hero-grid pointer-events-none absolute inset-0 opacity-50" />
@@ -114,6 +144,7 @@ export default function Register() {
               <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white">
                 Build your career or hire top engineering talent.
               </h1>
+
               <p className="text-sm leading-relaxed text-slate-300">
                 Sign up with your real email address to receive live interview
                 invites and application status notifications directly in your
@@ -126,10 +157,12 @@ export default function Register() {
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                 Upload &amp; reuse your default PDF resume
               </li>
+
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                 Live Skill Match % on every internship listing
               </li>
+
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                 Real-time application pipeline &amp; email alerts
@@ -151,24 +184,29 @@ export default function Register() {
         {/* Right Signup Form */}
         <div className="p-6 sm:p-10 lg:col-span-7">
           <div className="mx-auto max-w-md space-y-6">
+
             <div className="space-y-1.5">
               <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/20 lg:hidden">
                 <Briefcase className="h-5 w-5" />
               </div>
+
               <h2 className="text-2xl font-extrabold text-slate-900">
                 Create your HireFlow account
               </h2>
+
               <p className="text-sm text-slate-500">
                 Choose your workspace role to get started.
               </p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+
               {/* Role Cards */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {ROLES.map((item) => {
                   const Icon = item.icon;
                   const active = role === item.value;
+
                   return (
                     <button
                       key={item.value}
@@ -190,13 +228,16 @@ export default function Register() {
                         >
                           <Icon className="h-4 w-4" />
                         </span>
+
                         {active && (
                           <CheckCircle2 className="h-4 w-4 text-indigo-600" />
                         )}
                       </div>
+
                       <p className="mt-2.5 text-sm font-bold text-slate-900">
                         {item.title}
                       </p>
+
                       <p className="mt-0.5 text-xs leading-snug text-slate-500">
                         {item.desc}
                       </p>
@@ -205,12 +246,15 @@ export default function Register() {
                 })}
               </div>
 
+              {/* Full Name */}
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                   Full Name
                 </label>
+
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
                   <input
                     type="text"
                     required
@@ -222,12 +266,15 @@ export default function Register() {
                 </div>
               </div>
 
+              {/* Email */}
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                   Email address
                 </label>
+
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
                   <input
                     type="email"
                     required
@@ -239,12 +286,15 @@ export default function Register() {
                 </div>
               </div>
 
+              {/* Password */}
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                   Password (min. 6 characters)
                 </label>
+
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
                   <input
                     type={showPassword ? "text" : "password"}
                     required
@@ -254,6 +304,7 @@ export default function Register() {
                     placeholder="Create a strong password"
                     className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
@@ -271,6 +322,37 @@ export default function Register() {
                 </div>
               </div>
 
+              {/* Terms & Conditions Checkbox */}
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+
+                <span className="leading-relaxed">
+                  I agree to HireFlow&apos;s{" "}
+                  <button
+                    type="button"
+                    onClick={() => setLegalModalTab("terms")}
+                    className="font-semibold text-indigo-600 underline hover:text-indigo-700"
+                  >
+                    Terms &amp; Conditions
+                  </button>{" "}
+                  and{" "}
+                  <button
+                    type="button"
+                    onClick={() => setLegalModalTab("privacy")}
+                    className="font-semibold text-indigo-600 underline hover:text-indigo-700"
+                  >
+                    Privacy &amp; Cookie Policy
+                  </button>
+                  .
+                </span>
+              </label>
+
+              {/* Create Account Button */}
               <button
                 type="submit"
                 disabled={submitting}
@@ -293,6 +375,14 @@ export default function Register() {
           </div>
         </div>
       </div>
+
+      {/* Legal Modal */}
+      {legalModalTab && (
+        <LegalModal
+          initialTab={legalModalTab}
+          onClose={() => setLegalModalTab(null)}
+        />
+      )}
     </div>
   );
 }

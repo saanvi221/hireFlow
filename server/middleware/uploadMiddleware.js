@@ -29,3 +29,26 @@ const resumeUpload = multer({
 
 export const uploadLogo = logoUpload.single("logo");
 export const uploadResume = resumeUpload.single("resume");
+export const verifyPdfMagicBytes = (req, res, next) => {
+  // Allow requests without a new file (e.g., 1-Click Apply using saved defaultResumeUrl)
+  if (!req.file) return next();
+
+  const buffer = req.file.buffer;
+  if (!buffer || buffer.length < 5) {
+    return res.status(400).json({
+      success: false,
+      message: "Uploaded file is empty or corrupted.",
+    });
+  }
+
+  // Real PDF files always begin with ASCII "%PDF-" (hex: 25 50 44 46 2D)
+  const header = buffer.subarray(0, 5).toString("utf8");
+  if (header !== "%PDF-") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid file signature. Only genuine PDF documents are allowed.",
+    });
+  }
+
+  next();
+};

@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -34,6 +35,7 @@ const SUGGESTED_SKILLS = [
 
 export default function CandidateProfile() {
   const auth = useAuth();
+  const navigate = useNavigate();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -44,6 +46,7 @@ export default function CandidateProfile() {
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [defaultResumeUrl, setDefaultResumeUrl] = useState("");
   const [resumeFile, setResumeFile] = useState(null);
+  const [emailNotifications, setEmailNotifications] = useState(true);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -60,6 +63,7 @@ export default function CandidateProfile() {
         setGithubUrl(profile.githubUrl || "");
         setLinkedinUrl(profile.linkedinUrl || "");
         setDefaultResumeUrl(profile.defaultResumeUrl || "");
+        setEmailNotifications(profile.emailNotifications ?? true);
       } catch (err) {
         toast.error(err.response?.data?.message || "Failed to load profile");
       } finally {
@@ -130,6 +134,7 @@ export default function CandidateProfile() {
       formData.append("skills", JSON.stringify(skills));
       formData.append("githubUrl", githubUrl.trim());
       formData.append("linkedinUrl", linkedinUrl.trim());
+      formData.append("emailNotifications", String(emailNotifications));
       if (resumeFile) {
         formData.append("resume", resumeFile);
       }
@@ -140,6 +145,7 @@ export default function CandidateProfile() {
 
       const updated = res.data?.data || res.data;
       setDefaultResumeUrl(updated?.defaultResumeUrl || defaultResumeUrl);
+      setEmailNotifications(updated?.emailNotifications ?? emailNotifications);
       setResumeFile(null);
 
       // Sync AuthContext if your provider exposes setUser or refreshUser
@@ -403,6 +409,64 @@ export default function CandidateProfile() {
           </button>
         </div>
       </form>
+
+      {/* Privacy & Account Controls */}
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-base font-bold text-slate-900">
+          Notifications &amp; Privacy
+        </h2>
+
+        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">
+              Application Status &amp; Interview Emails
+            </p>
+            <p className="text-xs text-slate-500">
+              Receive automated email updates when recruiters schedule interviews or
+              leave feedback.
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            checked={emailNotifications}
+            onChange={(e) => setEmailNotifications(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          />
+        </label>
+
+        {/* Danger Zone */}
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/50 p-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-sm font-bold text-rose-800">Delete My Account</p>
+            <p className="text-xs text-rose-700/80">
+              Permanently removes your profile and all submitted applications. This
+              cannot be undone.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              const confirmed = window.confirm(
+                "Are you sure? This will permanently delete your HireFlow account and applications."
+              );
+              if (!confirmed) return;
+              try {
+                const res = await api.delete("/users/me");
+                toast.success(res.data?.message || "Account deleted");
+                await auth.logout();
+                navigate("/login", { replace: true });
+              } catch (err) {
+                toast.error(
+                  err.response?.data?.message || "Could not delete account"
+                );
+              }
+            }}
+            className="shrink-0 rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-600 hover:text-white"
+          >
+            Delete Account
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

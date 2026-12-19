@@ -54,6 +54,10 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    emailNotifications: {
+      type: Boolean,
+      default: true,
+    },
     savedJobs: [
       {
         type: mongoose.Schema.Types.ObjectId,

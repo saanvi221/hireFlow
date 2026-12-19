@@ -1,3 +1,4 @@
+import CookieBanner from "./components/CookieBanner";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./context/AuthContext";
@@ -70,6 +71,8 @@ const App = () => {
           />
 
           <Navbar />
+          {/* Cookie consent banner */}
+           <CookieBanner />
           <main>
             <Routes>
               {/* Public & Auth Routes */}

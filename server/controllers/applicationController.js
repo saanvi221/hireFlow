@@ -234,21 +234,23 @@ export const updateApplicationStatus = async (req, res, next) => {
       })
       .populate({
         path: "applicantId",
-        select: "name email skills githubUrl linkedinUrl",
+        select: "name email skills githubUrl linkedinUrl emailNotifications",
       });
 
-    if (!application) {
-      return next(createHttpError("Application not found", 404));
-    }
+    const companyOwnerId =
+  application.jobId?.companyId?.recruiterId ||
+  application.jobId?.companyId?.createdBy ||
+  application.jobId?.createdBy;
 
-    if (application.jobId?.postedBy?.toString() !== req.user._id.toString()) {
-      return next(
-        createHttpError(
-          "Forbidden: you can only update applications for your own jobs",
-          403
-        )
-      );
-    }
+if (
+  req.user.role !== "admin" &&
+  String(companyOwnerId) !== String(req.user._id)
+) {
+  return res.status(403).json({
+    success: false,
+    message: "Forbidden: You do not own this job posting.",
+  });
+}
 
     application.status = status;
 
@@ -280,18 +282,24 @@ export const updateApplicationStatus = async (req, res, next) => {
 
     await application.save();
 
-    const emailNotification = await sendApplicationStatusEmail({
-      to: application.applicantId?.email,
-      candidateName: application.applicantId?.name,
-      jobTitle: application.jobId?.title,
-      companyName: application.jobId?.companyId?.name,
-      status: application.status,
-      interviewLink: application.interviewLink,
-      interviewDate: application.interviewDate,
-      recruiterFeedback: application.recruiterFeedback,
-    });
+    let emailNotification = { sent: false, skipped: true };
 
-    const message = emailNotification.sent
+    if (application.applicantId?.emailNotifications !== false) {
+      emailNotification = await sendApplicationStatusEmail({
+        to: application.applicantId?.email,
+        candidateName: application.applicantId?.name,
+        jobTitle: application.jobId?.title,
+        companyName: application.jobId?.companyId?.name,
+        status: application.status,
+        interviewLink: application.interviewLink,
+        interviewDate: application.interviewDate,
+        recruiterFeedback: application.recruiterFeedback,
+      });
+    }
+
+    const message = emailNotification.skipped
+      ? `Application updated to "${application.status}"; notification emails are disabled for this candidate`
+      : emailNotification.sent
       ? `Application updated to "${application.status}" and notification email sent`
       : `Application updated to "${application.status}", but notification email was not delivered`;
 

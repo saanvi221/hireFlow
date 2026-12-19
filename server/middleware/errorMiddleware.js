@@ -51,9 +51,9 @@ export const errorHandler = (err, req, res, _next) => {
     console.error(err.stack);
   }
 
-  res.status(statusCode).json({
+    res.status(statusCode).json({
     success: false,
-    data: null,
-    message,
+    message: err.message || "Internal Server Error",
+    ...(process.env.NODE_ENV !== "production" && { stack: err.stack }),
   });
 };
