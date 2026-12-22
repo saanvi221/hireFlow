@@ -78,9 +78,8 @@ const App = () => {
             }}
           />
 
+          <ServerWakeBanner />
           <Navbar />
-          {/* Render cold-start wake-up banner */}
-          <ServerWakeBanner onServerReady={handleServerReady} />
           {/* Cookie consent banner */}
           <CookieBanner />
           <main>
