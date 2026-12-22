@@ -1,0 +1,19 @@
+const [loading, setLoading] = useState(true);
+const [isWakingUp, setIsWakingUp] = useState(false);
+
+useEffect(() => {
+  const wakeTimer = setTimeout(() => setIsWakingUp(true), 3000);
+
+  fetch(`${import.meta.env.VITE_API_URL}/jobs`, { credentials: "include" })
+    .then((res) => res.json())
+    .then((data) => {
+      // setJobs(data.jobs || data)
+    })
+    .finally(() => {
+      clearTimeout(wakeTimer);
+      setLoading(false);
+      setIsWakingUp(false);
+    });
+
+  return () => clearTimeout(wakeTimer);
+}, []);
