@@ -1,4 +1,6 @@
+import { useCallback, useState } from "react";
 import CookieBanner from "./components/CookieBanner";
+import ServerWakeBanner from "./components/ServerWakeBanner";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./context/AuthContext";
@@ -18,11 +20,17 @@ import AdminCompanies from "./pages/AdminCompanies";
 import AdminApplicants from "./pages/AdminApplicants";
 
 const App = () => {
+  const [serverReadyKey, setServerReadyKey] = useState(0);
+
+  const handleServerReady = useCallback(() => {
+    setServerReadyKey((k) => k + 1);
+  }, []);
+
   return (
     <BrowserRouter>
       <AuthProvider>
         <div className="min-h-screen bg-slate-50 text-slate-900">
-           <Toaster
+          <Toaster
             position="top-center"
             gutter={10}
             containerStyle={{
@@ -71,12 +79,17 @@ const App = () => {
           />
 
           <Navbar />
+          {/* Render cold-start wake-up banner */}
+          <ServerWakeBanner onServerReady={handleServerReady} />
           {/* Cookie consent banner */}
-           <CookieBanner />
+          <CookieBanner />
           <main>
             <Routes>
               {/* Public & Auth Routes */}
-              <Route path="/" element={<BrowseJobs />} />
+              <Route
+                path="/"
+                element={<BrowseJobs key={serverReadyKey} />}
+              />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
 
